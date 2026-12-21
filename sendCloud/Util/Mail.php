@@ -88,7 +88,7 @@ class Mail implements \JsonSerializable
     
     public function hasAttachment()
     {
-        return sizeof($this->attachments);
+        return count($this->attachments ?? []);
     }
     
     /**
@@ -128,7 +128,7 @@ class Mail implements \JsonSerializable
         
     }
     
-    public function jsonSerialize()
+    public function jsonSerialize(): array
     {
         return array_filter([
                                 'from'          => $this->getFrom(),

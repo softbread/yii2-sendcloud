@@ -4,7 +4,7 @@ namespace SendCloud\Sms;
 
 use SendCloud\Util\SmsMsg;
 use SendCloud\Util\VoiceMsg;
-use yii\httpclient\Client;
+use SendCloud\Util\ApiClient;
 
 class SendCloudClient
 {
@@ -18,7 +18,7 @@ class SendCloudClient
     {
         $this->apiUser = $apiUser;
         $this->apiKey = $apiKey;
-        $this->client = new Client(['baseUrl' => self::API_HOST]);
+        $this->client = new ApiClient(['baseUrl' => self::API_HOST]);
     }
     
     /**
@@ -33,7 +33,7 @@ class SendCloudClient
         $param['phone'] = implode(";", $phone);
         $param['vars'] = json_encode($param['vars']);
         $param ['signature'] = $this->_getSignature($param);
-        $response = $this->client->post('/smsapi/send', $param, ['format' => Client::FORMAT_JSON])
+        $response = $this->client->post('/smsapi/send', $param, ['format' => ApiClient::FORMAT_JSON])
                                  ->send();
         if ($response->isOk) {
             if ($response->data['statusCode'] === 200) {

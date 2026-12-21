@@ -13,11 +13,23 @@ class Attachment implements \JsonSerializable
     
     public function setType($type)
     {
+        if ($type !== null && (!is_string($type) || preg_match('/[\x00-\x1f\x7f]/', $type))) {
+            throw new \InvalidArgumentException('Invalid attachment MIME type.');
+        }
         $this->type = $type;
     }
     
+    public static function validateFilename($filename)
+    {
+        if (!is_string($filename) || trim($filename) === '' || $filename === '.' || $filename === '..'
+            || preg_match('~[\\\\/:"\x00-\x1f\x7f]~', $filename)) {
+            throw new \InvalidArgumentException('Expected a plain attachment filename.');
+        }
+    }
+
     public function setFilename($filename)
     {
+        self::validateFilename($filename);
         $this->filename = $filename;
     }
     
@@ -31,7 +43,7 @@ class Attachment implements \JsonSerializable
         $this->content_id = $content_id;
     }
     
-    public function jsonSerialize()
+    public function jsonSerialize(): array
     {
         return array_filter([
                                 'content'     => $this->getContent(),
