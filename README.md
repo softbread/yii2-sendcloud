@@ -9,6 +9,15 @@ This work is inspired by [yii2-sendgrid](https://github.com/pgaultier/yii2-sendg
 Installation
 ------------
 
+Requires PHP 7.4+, Yii 2.0.56+ (2.0.x) and yii2-httpclient 2.0.18+ (2.0.x).
+Use a supported PHP release with a current CA bundle. All requests require verified HTTPS.
+Use API v2 if the legacy v1 host cannot provide a valid certificate.
+
+Pass only trusted local paths to `attach()` and `embed()`. For uploaded bytes use
+`attachContent()` or `embedContent()` with a plain filename. These methods now keep
+bytes in memory (`Content` instead of `File` in `getAttachments()`).
+Run `composer test` after installing dependencies to test without sending messages.
+
 If you use Composer, you can update your composer.json like this :
 
 ``` json

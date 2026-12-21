@@ -3,12 +3,9 @@
 namespace SendCloud\Mail;
 
 use SendCloud\Util\TemplateContent;
-use Yii;
-use yii\base\InvalidConfigException;
-use yii\base\InvalidParamException;
+use SendCloud\Util\Attachment;
 use yii\base\NotSupportedException;
 use yii\mail\BaseMessage;
-use yii\mail\MailerInterface;
 
 class Message extends BaseMessage
 {
@@ -54,11 +51,6 @@ class Message extends BaseMessage
      * @var TemplateContent
      */
     protected $templateContent;
-    
-    /**
-     * @var string temporary attachment directory
-     */
-    protected $attachmentsTmdDir;
     
     /**
      * @var string
@@ -127,99 +119,52 @@ class Message extends BaseMessage
      */
     public function attachContent($content, array $options = [])
     {
-        if (!isset($options['fileName']) || empty($options['fileName'])) {
-            throw new InvalidParamException('Filename is missing');
-        }
-        $filePath = $this->getTempDir() . '/' . $options['fileName'];
-        if (file_put_contents($filePath, $content) === false) {
-            throw new InvalidConfigException('Cannot write file \'' . $filePath . '\'');
-        }
-        $this->attach($filePath, $options);
-        return $this;
+        return $this->addAttachment(['Content' => $content], $options);
     }
-    
-    /**
-     * @return string temporary directory to store contents
-     * @throws InvalidConfigException
-     */
-    protected function getTempDir()
-    {
-        if ($this->attachmentsTmdDir === null) {
-            $uid = uniqid();
-            $this->attachmentsTmdDir = Yii::getAlias('@app/runtime/' . $uid);
-            $status = true;
-            if (file_exists($this->attachmentsTmdDir) === false) {
-                $status = mkdir($this->attachmentsTmdDir, 0755, true);
-            }
-            if ($status === false) {
-                throw new InvalidConfigException('Directory [\'' . $this->attachmentsTmdDir . '\'] cannot be created');
-            }
-        }
-        return $this->attachmentsTmdDir;
-    }
-    
-    /**
-     * @inheritDoc
-     */
+
     public function attach($fileName, array $options = [])
     {
-        $attachment = [
-            'File' => $fileName,
-        ];
-        if (!empty($options['fileName'])) {
-            $attachment['Name'] = $options['fileName'];
-        } else {
-            $attachment['Name'] = pathinfo($fileName, PATHINFO_BASENAME);
-        }
-        $this->attachments[] = $attachment;
-        return $this;
+        return $this->addAttachment(['File' => $fileName], $options);
     }
-    
-    /**
-     * @inheritDoc
-     */
+
     public function embedContent($content, array $options = [])
     {
-        if (isset($options['fileName']) === false || empty($options['fileName'])) {
-            throw new InvalidParamException('fileName is missing');
-        }
-        $filePath = $this->getTempDir() . '/'. $options['fileName'];
-        if (file_put_contents($filePath, $content) === false) {
-            throw new InvalidConfigException('Cannot write file \'' . $filePath . '\'');
-        }
-        $cid = $this->embed($filePath, $options);
-        return $cid;
+        return $this->addAttachment(['Content' => $content], $options, true);
     }
-    
-    /**
-     * @inheritDoc
-     */
+
     public function embed($fileName, array $options = [])
     {
-        $embed = [
-            'File' => $fileName,
-        ];
-        if (!empty($options['fileName'])) {
-            $embed['Name'] = $options['fileName'];
-        } else {
-            $embed['Name'] = pathinfo($fileName, PATHINFO_BASENAME);
-        }
-        $embed['ContentID'] = 'cid:' . uniqid();
-        $this->attachments[] = $embed;
-        return $embed['ContentID'];
+        return $this->addAttachment(['File' => $fileName], $options, true);
     }
-    
+
+    private function addAttachment(array $attachment, array $options, $inline = false)
+    {
+        // Display names never become filesystem paths.
+        $name = $options['fileName'] ?? basename($attachment['File'] ?? '');
+        Attachment::validateFilename($name);
+        $attachment['Name'] = $name;
+        if ($inline) {
+            $attachment['ContentID'] = 'cid:' . bin2hex(random_bytes(16));
+        }
+        $this->attachments[] = $attachment;
+        return $inline ? $attachment['ContentID'] : $this;
+    }
+
     /**
      * @inheritDoc
      */
     public function toString()
     {
+        $attachments = $this->getAttachments();
+        foreach ($attachments as $index => $attachment) {
+            unset($attachments[$index]['Content']);
+        }
         return json_encode(array_filter([
                                             'from'        => $this->getFrom(),
                                             'subject'     => $this->getSubject(),
                                             'html_body'   => $this->htmlBody,
                                             'text_body'   => $this->textBody,
-                                            'attachments' => $this->getAttachments(),
+                                            'attachments' => $attachments,
                                             'reply_to'    => $this->getReplyTo(),
                                             'tos'         => $this->getTo(),
                                             'ccs'         => $this->getCc(),
@@ -234,8 +179,8 @@ class Message extends BaseMessage
      */
     public function getFrom()
     {
-        reset($this->from);
-        list($email, $name) = each($this->from);
+        $email = array_key_first($this->from ?? []);
+        $name = $this->from[$email] ?? null;
         
         // make sure $this->from following the format of ['email' => 'name']
         if (is_numeric($email) === true) {
@@ -376,8 +321,8 @@ class Message extends BaseMessage
     
     public function getFromName()
     {
-        reset($this->from);
-        list($email, $name) = each($this->from);
+        $email = array_key_first($this->from ?? []);
+        $name = $this->from[$email] ?? null;
         if (is_numeric($email) === false) {
             return $name;
         }
@@ -420,16 +365,4 @@ class Message extends BaseMessage
         $this->templateVars = $vars;
         return $this;
     }
-    
-    /**
-     * @inheritDoc
-     */
-    public function send(MailerInterface $mailer = null)
-    {
-        $result = parent::send($mailer);
-        
-        //TODO: clean up tmpdir after ourselves
-        return $result;
-    }
-    
 }

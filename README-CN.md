@@ -11,6 +11,13 @@ SendCloud服务的Yii2组件
 安装
 ------------
 
+需要 PHP 7.4 及以上版本、Yii 2.0.56 及以上的 2.0.x 版本和 yii2-httpclient 2.0.18 及以上的 2.0.x 版本。
+请使用仍受支持的 PHP 版本并更新 CA 证书。所有请求均验证 HTTPS 证书。如果旧版 v1 主机无法提供有效证书，请使用 v2。
+
+`attach()` 和 `embed()` 只应接收可信的本地文件路径。上传的内容请使用 `attachContent()` 或 `embedContent()`，
+并提供不含路径的文件名。内容保存在内存中，`getAttachments()` 返回的对应字段从 `File` 改为 `Content`。
+安装依赖后运行 `composer test` 可进行离线测试，不会实际发送消息。
+
 添加 ``yii-sendcloud`` 到你的composer配置文件 composer.json :
 
 ``` json

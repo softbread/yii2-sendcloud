@@ -8,8 +8,8 @@ use SendCloud\Util\Mail;
 
 class SendCloudClient
 {
-    const HOST_V1 = 'http://sendcloud.sohu.com';
-    const HOST_V2 = 'http://api.sendcloud.net/apiv2';
+    const HOST_V1 = 'https://sendcloud.sohu.com';
+    const HOST_V2 = 'https://api.sendcloud.net/apiv2';
     
     const SEND_URL_V1 = '/webapi/mail.send.json';
     const SEND_TEMPLATE_URL_V1 = '/webapi/mail.send_template.json';

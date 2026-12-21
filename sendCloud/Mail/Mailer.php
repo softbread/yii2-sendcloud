@@ -85,31 +85,26 @@ class Mailer extends BaseMailer
                 }
             }
             
-            $mailAttachments = $message->getAttachments();
-            if (!empty($mailAttachments)) {
-                foreach ($mailAttachments as $mailAttachment) {
-                    $file = $mailAttachment['File'];
-                    $handle = fopen($file, 'rb');
-                    $content = fread($handle, filesize($file));
-                    $filetype = Mimetypes::getInstance()
-                                         ->fromFilename($file);
-                    
-                    $attachment = new Attachment();
-                    
-                    $attachment->setType($filetype);
-                    $attachment->setContent($content);
-                    
-                    if (!empty($mailAttachments['Name'])) {
-                        $attachment->setFilename($mailAttachments['Name']);
-                    } else {
-                        $attachment->setFilename(basename($file));
+            foreach ($message->getAttachments() as $item) {
+                $attachment = new Attachment();
+                $attachment->setFilename($item['Name']);
+                $attachment->setType(Mimetypes::getInstance()->fromFilename($item['Name']));
+                if (array_key_exists('Content', $item)) {
+                    $content = $item['Content'];
+                } else {
+                    $file = $item['File'];
+                    if (!is_string($file) || strpos($file, '://') !== false || !is_file($file)) {
+                        throw new InvalidParamException('Expected a local attachment file.');
                     }
-                    
-                    $sendCloudMail->addAttachment($attachment);
-                    fclose($handle);
+                    $content = file_get_contents($file);
+                    if ($content === false) {
+                        throw new InvalidConfigException('Cannot read attachment.');
+                    }
                 }
+                $attachment->setContent($content);
+                $sendCloudMail->addAttachment($attachment);
             }
-            
+
             $templateName = $message->getTemplateName();
             
             if (is_null($templateName)) {
@@ -138,7 +133,7 @@ class Mailer extends BaseMailer
                 return $content->result;
             }
         } catch (\Exception $e) {
-            Yii::$app->log->dispatch($e->getTrace(), true);
+            Yii::error('SendCloud delivery failed (' . get_class($e) . ')', __METHOD__);
         }
         
         return false;

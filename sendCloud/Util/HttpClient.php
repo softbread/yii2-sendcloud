@@ -2,13 +2,26 @@
 
 namespace SendCloud\Util;
 
-use yii\httpclient\Client;
-
 class HttpClient
 {
+    private $host;
+
     public function __construct($host)
     {
-        $this->host = $host;
+        if (strpos($host, 'https://') !== 0) {
+            throw new \InvalidArgumentException('SendCloud requires HTTPS.');
+        }
+        $this->host = rtrim($host, '/');
+    }
+
+    private function createPost($url, array $param)
+    {
+        $client = new ApiClient(['baseUrl' => $this->host]);
+        $request = $client->post($url, $param);
+        if (strpos($request->getFullUrl(), $this->host . '/') !== 0) {
+            throw new \InvalidArgumentException('Unexpected SendCloud endpoint.');
+        }
+        return $request;
     }
     
     /**
@@ -18,14 +31,7 @@ class HttpClient
      */
     public function post($url, array $param)
     {
-        $client = new Client(['baseUrl' => $this->host]);
-        
-        $request = $client->createRequest()
-                          ->setUrl($url)
-                          ->setMethod('post')
-                          ->setData($param);
-        
-        return $request->send();
+        return $this->createPost($url, $param)->send();
     }
     
     /**
@@ -36,11 +42,7 @@ class HttpClient
      */
     public function postWithAttachments($url, array $param, array $attachments)
     {
-        $client = new Client(['baseUrl' => $this->host]);
-        $request = $client->createRequest()
-                          ->setUrl($url)
-                          ->setMethod('post')
-                          ->setData($param);
+        $request = $this->createPost($url, $param);
         
         /** @var Attachment $attachment */
         foreach ($attachments as $attachment) {

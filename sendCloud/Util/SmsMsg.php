@@ -21,7 +21,7 @@ class SmsMsg implements \JsonSerializable
      *
      * @var array
      */
-    private $phone;
+    private $phone = [];
     /**
      *
      * @var array
@@ -65,7 +65,7 @@ class SmsMsg implements \JsonSerializable
         $this->timestamp = $timestamp;
     }
     
-    public function jsonSerialize()
+    public function jsonSerialize(): array
     {
         return array_filter([
                                 'templateId' => $this->getTemplateId(),
